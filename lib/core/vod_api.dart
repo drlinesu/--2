@@ -655,6 +655,9 @@ class MobileVod {
     "音乐": ["音乐", "乐队", "偶像", "歌唱", "演奏"],
     "校园": ["校园", "学园", "学生", "青春", "社团"],
     "战斗": ["战斗", "热血", "格斗", "战争", "对决"],
+    "异世界": ["异世界", "转生", "穿越", "异界", "勇者"],
+    "后宫": ["后宫", "修罗场", "多角", "婚约"],
+    "美食": ["美食", "料理", "厨师", "食堂", "咖啡"],
   };
 
   static List<List<String>> get _commonRows =>
@@ -679,6 +682,9 @@ class MobileVod {
     "音乐": ["音乐", "乐队", "偶像", "歌唱", "演奏", "钢琴", "吉他", "演出"],
     "校园": ["校园", "学园", "学生", "青春", "社团", "高校", "转校", "同班"],
     "战斗": ["战斗", "战争", "军", "战争", "厮杀"],
+    "异世界": ["异世界", "转生", "穿越", "异界", "勇者", "魔王", "召唤"],
+    "后宫": ["后宫", "修罗场", "婚约", "多角", "同居"],
+    "美食": ["美食", "料理", "厨师", "食堂", "美食家", "咖啡"],
     "剧场版": ["剧场版", "电影版", "总集篇"],
   };
 
@@ -745,7 +751,11 @@ class MobileVod {
       }
     }
 
-    // 常见题材: 站点上没有这种分类, 抓主流分类前两页后本地按关键词筛
+    // 常见题材: 站点上没有这种分类, 用 ac=list 多抓几页后本地按关键词筛
+    //
+    // 旧实现用 ac=detail 只抓 3 页: 每页约 100KB (还带整季播放地址), 5 个源就是 1.5MB,
+    // 慢且候选只有 ~60 条, 点「热血」常常只出零星几部, 观感就是"分类没用"。
+    // ac=list 每页约 6KB 且不带播放地址, 可以多抓几页把候选铺开。
     final kws = commonGenres[genreName];
     if (kws != null) {
       final packs = await Future.wait([
@@ -754,19 +764,35 @@ class MobileVod {
             try {
               final types = await _typesOf(i);
               final id = _mainTypeId(types);
-              final a = await _page(i, 1, typeId: id, order: orderKey);
-              final b = await _page(i, 2, typeId: id, order: orderKey);
-              final c = await _page(i, 3, typeId: id, order: orderKey);
-              return [...a.$1, ...b.$1, ...c.$1];
+              final rows = <VodItem>[];
+              for (var p = 1; p <= 4; p++) {
+                final r = await _page(i, p,
+                    typeId: id, order: orderKey, light: true);
+                rows.addAll(r.$1);
+                if (r.$1.length < 12) break; // 该站已经到底
+              }
+              return rows;
             } catch (_) {
               return <VodItem>[];
             }
           }(),
       ]);
-      final hit = _dedupe([for (final p in packs) ...p])
+      var hit = _dedupe([for (final p in packs) ...p])
           .where((e) => !_adultish(e) && _hitGenre(e, kws))
           .toList();
       _sortByOrder(hit, orderKey);
+      // ac=list 不带封面, 命中结果按片源分批补图, 免得整页都是占位灰块
+      final byCh = <int, List<VodItem>>{};
+      for (final e in hit.take(36)) {
+        byCh.putIfAbsent(e.ch, () => []).add(e);
+      }
+      final filled = <String, VodItem>{};
+      await Future.wait(byCh.entries.map((kv) async {
+        for (final e in await _fillCovers(kv.key, kv.value)) {
+          filled[e.id] = e;
+        }
+      }));
+      hit = [for (final e in hit) filled[e.id] ?? e];
       return {
         "items": [for (final e in hit) _json(e, genreName)],
         "genres": <List<String>>[],

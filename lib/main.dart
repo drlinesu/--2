@@ -6,6 +6,7 @@ import "package:media_kit/media_kit.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "core/app_bg.dart";
+import "core/api_client.dart";
 import "core/cache_ctl.dart";
 import "core/update_checker.dart";
 import "pages/catalog_page.dart";
@@ -147,6 +148,25 @@ class _ShellState extends State<Shell> {
     Future<void>.delayed(const Duration(seconds: 6), () {
       if (mounted) _checkUpdate();
     });
+    // 首屏出图 4 秒后预热首页与分类默认页:
+    // 走的是同一套磁盘缓存, 用户切到分类/下次冷启动时直接命中, 不用再干等网络
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      if (mounted) _warmup();
+    });
+  }
+
+  /// 后台预热常用数据 (串行, 不抢首屏带宽; 失败静默)
+  Future<void> _warmup() async {
+    try {
+      await ApiClient.I.getJson("/api/anime/home");
+    } catch (_) {}
+    try {
+      await ApiClient.I.data("/api/anime/catalog", {
+        "page": "1",
+        "genre": "",
+        "order": "time",
+      });
+    } catch (_) {}
   }
 
   Future<void> _checkUpdate() async {
