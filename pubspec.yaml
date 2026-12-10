@@ -1,0 +1,52 @@
+name: chao_yue_mobile
+description: "超越次元 · 移动版 (Android) - 与电脑端完全独立的移动端构建"
+publish_to: "none"
+version: 3.2.0+2
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- 网络层 ---
+  dio: ^5.7.0
+  cookie_jar: ^4.0.8
+  dio_cookie_manager: ^3.1.1
+
+  # --- 解析层 ---
+  html: ^0.15.4
+  xml: ^6.5.0
+
+  # --- 反爬 WebView ---
+  flutter_inappwebview: ^6.1.5
+
+  # --- 播放内核: libmpv (Android 走 MediaCodec 硬解 + OpenGL ES 着色器) ---
+  media_kit: ^1.1.11
+  media_kit_video: ^1.2.5
+  media_kit_libs_android_video: ^1.3.7
+
+  # --- 系统能力 ---
+  url_launcher: ^6.3.0
+  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+
+  # --- 状态与视觉 ---
+  flutter_riverpod: ^2.5.1
+  dynamic_color: ^1.7.0
+  cached_network_image: ^3.4.1
+  skeletonizer: ^2.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # Anime4K GLSL 着色器: 手机端只用轻量档 (S/M), 见 core/shader_tier.dart
+    - shaders/
+    # 启动动画里的应用图标 (与桌面图标同一张)
+    - assets/icon/

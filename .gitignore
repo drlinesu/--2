@@ -1,0 +1,26 @@
+# Flutter / Android 构建产物
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/key.properties
+android/app/*.jks
+ios/Flutter/ephemeral/
+windows/flutter/ephemeral/
+macos/Flutter/ephemeral/
+linux/flutter/ephemeral/
+*.apk
+*.aab
+*.hprof
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 系统
+Thumbs.db
+.DS_Store
