@@ -144,7 +144,9 @@ class _DetailPageState extends State<DetailPage> {
         });
         final sorted = [for (final e in keyed) e.$2];
         for (var i = 0; i < sorted.length; i++) {
-          sorted[i]["name"] = "次元${i + 1}";
+          // 无广告的站排前面, 名字上直接标出来, 不用点进去才知道
+          final tag = MobileVod.hasKnownAds(_chOf(sorted[i])) ? " · 含广告" : " · 无广告";
+          sorted[i]["name"] = "次元${i + 1}$tag";
         }
         final cur = _lineIdx < _lines.length ? "${_lines[_lineIdx]["line"]}" : "";
         _lines = sorted;

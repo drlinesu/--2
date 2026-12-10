@@ -176,6 +176,9 @@ class _PlayerPageState extends State<PlayerPage> {
   String _srcStatus = "";
   int _switchSeq = 0;
 
+  /// 本条线路的广告过滤结果是否已经提示过 (切线路/切集会重置)
+  bool _adHintShown = false;
+
   /// 正在切集/切线路: 这条路径上的解码探测只做快速判断, 不拖慢起播
   bool _switching = false;
 
@@ -585,7 +588,10 @@ class _PlayerPageState extends State<PlayerPage> {
   /// 线路统一编号: 次元1、次元2… (多站聚合后也连续, 不会出现两个「次元1」)
   void _renumberLines() {
     for (var k = 0; k < _lines.length; k++) {
-      _lines[k]["name"] = "次元${k + 1}";
+      final ch = _chOf(_lines[k]);
+      // 直接在线路名上标出来, 用户一眼能选到没有贴片广告的那条
+      final tag = MobileVod.hasKnownAds(ch) ? " · 含广告" : " · 无广告";
+      _lines[k]["name"] = "次元${k + 1}$tag";
     }
   }
 
@@ -674,6 +680,7 @@ class _PlayerPageState extends State<PlayerPage> {
       }
     }
     if (mounted) setState(() => _srcStatus = "连接 ${s.label}…");
+    _adHintShown = false;
 
     try {
       var src = s;
@@ -707,14 +714,33 @@ class _PlayerPageState extends State<PlayerPage> {
   /// 旧实现会在 12 秒后自动切源, 用户看到的是"自己跳走了/黑着不动";
   /// 现在改为软件解码兜底 + 明确的错误卡片, 由用户决定重试还是换源。
 
-  /// 起播后回填"已跳过广告"提示 (清单由播放器异步拉取, 要等一小会儿才有统计)
+  /// 起播后回填广告过滤结果 (清单由播放器异步拉取, 轮询等统计出现)
+  ///
+  /// 三种结果都给提示, 对齐电脑端: 剔除成功报秒数, 本来没有广告就明说,
+  /// 直链 (非 m3u8) 无法过滤也如实告知, 不再"什么都不说"。
   Future<void> _noteAdSkip() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
-    if (!mounted || _sources.isEmpty) return;
-    if (HlsAdFilter.lastRemovedBlocks <= 0) return;
-    final secs = HlsAdFilter.lastRemovedSeconds.toStringAsFixed(0);
-    setState(() =>
-        _srcStatus = "${_sources[_srcIdx].label} · 已跳过 ${secs}s 广告");
+    final src = _sources.isNotEmpty ? _sources[_srcIdx] : null;
+    final label = src?.label ?? "当前线路";
+    final hls = src == null || HlsAdFilter.looksLikeHls(src.url);
+    if (hls) {
+      for (var i = 0; i < 16 && HlsAdFilter.lastRemovedBlocks <= 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (!mounted) return;
+      }
+    }
+    if (!mounted) return;
+    final blocks = HlsAdFilter.lastRemovedBlocks;
+    final secs = HlsAdFilter.lastRemovedSeconds;
+    final msg = !hls
+        ? "$label · 直连播放, 无广告过滤"
+        : blocks > 0
+            ? "$label · 已剔除 ${secs.toStringAsFixed(0)}s 贴片广告"
+            : "$label · 本条线路无贴片广告";
+    setState(() => _srcStatus = msg);
+    if (!_adHintShown) {
+      _adHintShown = true;
+      showHint(context, msg);
+    }
   }
 
   /// 起播后静默预缓存当前集之后的 [count] 集 (默认 2 集)

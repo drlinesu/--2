@@ -218,6 +218,9 @@ class MobileVod {
     return i < 0 ? 99 : i;
   }
 
+  /// 实测带贴片广告的渠道 (非凡 0 / 魔都 4), 线路列表用来打「含广告」标记
+  static bool hasKnownAds(int ch) => ch == 0 || ch == 4;
+
   /// 明显带广告/推广的线路特征 (贴片广告源常用这些文件名)
   static const _adMarks = ["ad.", "ads.", "advert", "guanggao", "gg.mp4", "promo"];
 

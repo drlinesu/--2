@@ -14,7 +14,7 @@ import "local_store.dart";
 class CacheCtl {
   CacheCtl._();
 
-  static const _key = "mem_ratio";
+  static const _key = "mem_ratio_v2";
 
   /// 预设档位: (名称, 占物理内存比例, 说明)
   ///
