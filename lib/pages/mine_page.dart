@@ -14,7 +14,7 @@ import "player_page.dart";
 
 /// 我的版块 (对应 Web 版 pageMine)
 /// 收藏 / 历史 / 源修复 (上游自检) / 关于 (版本与说明)
-const kAppVersion = "3.2.0";
+const kAppVersion = "3.2.1";
 
 class MinePage extends StatefulWidget {
   const MinePage({super.key});

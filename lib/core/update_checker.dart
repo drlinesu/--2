@@ -10,11 +10,11 @@ class UpdateChecker {
   static final UpdateChecker I = UpdateChecker._();
 
   /// 项目主页 (关于页「前往 GitHub」与更新提示都指向这里)
-  static const String repoUrl = "https://github.com/drlinesu/--1";
+  static const String repoUrl = "https://github.com/drlinesu/--2";
 
   /// 版本清单: 放在仓库根目录, 任何 AI 都能直接读到并自行比对新旧
   static const String manifestUrl =
-      "https://raw.githubusercontent.com/drlinesu/--1/main/version.json";
+      "https://raw.githubusercontent.com/drlinesu/--2/main/version.json";
 
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 6),
