@@ -287,7 +287,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _boot() async {
     _sources = widget.sources.isNotEmpty
-        ? [...widget.sources]
+        ? _cleanFirst([...widget.sources])
         : [PlaySource(label: "默认线路", url: widget.url)];
     // 读取用户上次选的着色器档位 (首次按 CPU 核数自动推断)
     _tier = await ShaderTierConfig.load();
@@ -583,6 +583,24 @@ class _PlayerPageState extends State<PlayerPage> {
     final v = l["channel"];
     if (v is int) return v;
     return int.tryParse("${l["line"] ?? ""}".split("@").last) ?? 99;
+  }
+
+  /// 播放页内再排一次: 无论上游怎么传, 默认播的第 0 条一定是最干净的渠道
+  List<PlaySource> _cleanFirst(List<PlaySource> list) {
+    final keyed = [for (var i = 0; i < list.length; i++) (i, list[i])];
+    keyed.sort((a, b) {
+      final r = MobileVod.cleanRank(_chOfSource(a.$2))
+          .compareTo(MobileVod.cleanRank(_chOfSource(b.$2)));
+      return r != 0 ? r : a.$1.compareTo(b.$1);
+    });
+    return [for (final e in keyed) e.$2];
+  }
+
+  /// 片源属于哪个渠道: id 形如 "c0:12345", 老数据从 "x0@3" 取尾巴
+  static int _chOfSource(PlaySource s) {
+    final m = RegExp(r"^c(\d+):").firstMatch(s.id);
+    if (m != null) return int.parse(m.group(1)!);
+    return int.tryParse(s.line.split("@").last) ?? 99;
   }
 
   /// 线路统一编号: 次元1、次元2… (多站聚合后也连续, 不会出现两个「次元1」)
