@@ -1,5 +1,5 @@
 {
   "version": "3.2.1",
   "notes": "移动端 3.2.1：更新检查切换到独立仓库；统一「移动端」表述；解码器增加硬解兼容模式；播放时自动预缓存后 2 集。",
-  "url": "https://github.com/drlinesu/--2"
+  "url": "https://github.com/drlinesu/--2/releases/latest"
 }
