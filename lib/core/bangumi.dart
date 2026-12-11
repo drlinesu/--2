@@ -339,12 +339,14 @@ class Bangumi {
     final hit = _yearCache[year];
     if (hit != null) return hit;
     try {
+      // 多要一批 (50 条) 再按热度过滤: 评分是平均分, 只有几十个人打分的冷门番
+      // 也能刷出 90+, 不过滤的话"年度排名"会被生面孔占满, 看起来就像排错了
       final r = await _dio.post<dynamic>(
         "https://graphql.anilist.co",
         data: {
           "query":
-              r"query($y:Int,$n:Int){Page(page:1,perPage:$n){media(type:ANIME,seasonYear:$y,sort:SCORE_DESC,isAdult:false){id title{native romaji} synonyms averageScore startDate{year} coverImage{large} genres}}}",
-          "variables": {"y": year, "n": limit},
+              r"query($y:Int,$n:Int){Page(page:1,perPage:$n){media(type:ANIME,seasonYear:$y,sort:[SCORE_DESC,POPULARITY_DESC],isAdult:false){id title{native romaji} synonyms averageScore popularity format startDate{year} coverImage{large} genres}}}",
+          "variables": {"y": year, "n": 50},
         },
         options: Options(
           contentType: Headers.jsonContentType,
@@ -365,6 +367,11 @@ class Bangumi {
         if (title.isEmpty) continue;
         final sc = int.tryParse("${m["averageScore"] ?? 0}") ?? 0;
         if (sc <= 0) continue;
+        // 纯音乐条目 (OP/ED 的 MV) 也挂在动画条目下, 但它们不是番
+        if ("${m["format"] ?? ""}" == "MUSIC") continue;
+        // 打分人数太少的名次不可信 (热度是投票规模最接近的代理指标)
+        final pop = int.tryParse("${m["popularity"] ?? 0}") ?? 0;
+        if (pop < 1200) continue;
         final alts = [
           if (romaji.isNotEmpty && romaji != title) romaji,
           for (final s in ((m["synonyms"] as List?) ?? const []))
@@ -382,6 +389,7 @@ class Bangumi {
               if ("$g".isNotEmpty) "$g",
           ],
         });
+        if (rows.length >= limit) break;
       }
       // AniList 只给日文/罗马音标题, 而资源站一律用中文名搜 —
       // 不补中文名的话年度榜几乎匹配不到可播放条目 (表现就是"榜单不对/是空的")

@@ -14,7 +14,7 @@ import "player_page.dart";
 
 /// 我的版块 (对应 Web 版 pageMine)
 /// 收藏 / 历史 / 源修复 (上游自检) / 关于 (版本与说明)
-const kAppVersion = "3.2.3";
+const kAppVersion = "3.2.4";
 
 class MinePage extends StatefulWidget {
   const MinePage({super.key});
@@ -607,6 +607,21 @@ class _MinePageState extends State<MinePage> {
           const Divider(height: 1),
           const SizedBox(height: 14),
 
+          // —— 写给看番的人: 这一段不做功能说明, 只负责说人话 ——
+          const Text("写给看番的人",
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          const Text(
+            "深夜的屏幕亮着，房间就只剩这一块光。\n"
+            "我们看的从来不只是别人的故事，而是借别人的故事，替自己把没说出口的话说完。\n"
+            "有些番你追了很多年，最后记住的不是结局，而是某个下雨的午后，你戴着耳机，忽然觉得自己还能再撑一天。\n"
+            "OP 一响，一整天的疲惫就有了落处；ED 响起时你舍不得跳过，因为那段旋律已经替你把情绪收好了。\n"
+            "所以这里不收费、不插广告，也不问你到底看了多少集——\n"
+            "流星划过的地方，只留你、他们，和一集还没看完的明天。",
+            style: TextStyle(fontSize: 12, color: kMuted, height: 2.0),
+          ),
+          const SizedBox(height: 18),
+
           // —— 结构化说明: 键值格式, 人和 AI 都能直接读 ——
           const Text("项目说明（AI 可直接读取）",
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
@@ -634,7 +649,7 @@ class _MinePageState extends State<MinePage> {
           ),
           const SizedBox(height: 12),
           const MeteorQuip(
-            "流星划过的地方，不收费，也不插广告。",
+            "愿你追的每一部都有结局，愿你熬的每一个夜都值得。",
             fontSize: 12,
             maxLines: 2,
           ),

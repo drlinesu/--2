@@ -7,6 +7,7 @@ import "../widgets/loading_view.dart";
 import "../widgets/manga_ui.dart";
 import "../widgets/meteor_quip.dart";
 import "detail_page.dart";
+import "search_page.dart";
 
 /// 推荐版块 (对应 Web 版 pageReco)
 /// 关键词推荐 (整句描述) + 搜索历史 + 热门题材 + 年度评分榜
@@ -41,6 +42,8 @@ class _RecoPageState extends State<RecoPage> {
   int _year = DateTime.now().year;
   bool _searching = false;
   bool _yearLoading = false;
+  // 连点年份时, 只认最后一次请求的结果 (否则 2026 的数据会盖在 2025 上)
+  int _yearSeq = 0;
   String? _err;
 
   @override
@@ -118,18 +121,21 @@ class _RecoPageState extends State<RecoPage> {
   }
 
   Future<void> _loadYear(int y, {bool useCache = false}) async {
+    final seq = ++_yearSeq;
     setState(() {
       _year = y;
       _yearLoading = !useCache;
     });
     if (useCache) return;
     try {
-      final d = await ApiClient.I.data("/api/anime/reco/year", {"year": y})
+      // v=2: 年度榜算法换过 (名次改用榜单原名次), 旧缓存要作废
+      final d = await ApiClient.I.data("/api/anime/reco/year", {"year": y, "v": 2})
           as Map<String, dynamic>;
       final rows = ((d["items"] as List?) ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
+      if (seq != _yearSeq) return; // 已经点了别的年份, 这次结果作废
       _cacheYear = y;
       _cacheYearRows = rows;
       if (mounted) setState(() {
@@ -137,7 +143,9 @@ class _RecoPageState extends State<RecoPage> {
         _yearLoading = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _yearLoading = false);
+      if (mounted && seq == _yearSeq) {
+        setState(() => _yearLoading = false);
+      }
     }
   }
 
@@ -600,13 +608,28 @@ class _RecoPageState extends State<RecoPage> {
 
   Widget _yearRow(Map<String, dynamic> it) {
     final rank = (it["rank"] as num?)?.toInt() ?? 0;
+    // playable 是 3.2.4 新增字段; 兜底分支 (按年份筛片源) 没有这个字段,
+    // 那种情况只要有 id 就能播
+    final flag = (it["playable"] as num?)?.toInt();
+    final playable =
+        flag == null ? "${it["id"] ?? ""}".isNotEmpty : flag != 0;
     final meta = [
       "${it["year"] ?? ""}",
       if ("${it["eps"] ?? ""}".isNotEmpty) "${it["eps"]} 集",
+      if (!playable) "次元1~5 暂未收录",
     ].where((s) => s.isNotEmpty).join(" · ");
 
     return InkWell(
-      onTap: () => _openItem(it),
+      onTap: () {
+        // 名次来自榜单, 但片源不一定有: 没有就带着这个中文名去搜索
+        if (playable) {
+          _openItem(it);
+          return;
+        }
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SearchPage(initialQuery: "${it["title"] ?? ""}"),
+        ));
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),

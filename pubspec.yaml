@@ -1,7 +1,7 @@
 name: chao_yue_mobile
 description: "超越次元 · 移动版 (Android) - 与电脑端完全独立的移动端构建"
 publish_to: "none"
-version: 3.2.3+5
+version: 3.2.4+6
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

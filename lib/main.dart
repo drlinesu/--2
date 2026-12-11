@@ -18,6 +18,7 @@ import "pages/player_page.dart";
 import "pages/reco_page.dart";
 import "pages/splash_page.dart";
 import "pages/wiki_page.dart";
+import "widgets/meteor_quip.dart";
 
 /// 超越次元 · 移动版入口 (Android)
 ///
@@ -367,25 +368,18 @@ class _RailNav extends StatelessWidget {
           children: [
             const SizedBox(height: 12),
             Container(
-              width: 46,
-              height: 46,
+              width: 50,
+              height: 50,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFE60012),
+                color: Colors.white,
                 border: Border.all(color: Colors.black, width: 2),
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: const [
                   BoxShadow(offset: Offset(2.5, 2.5), color: Colors.black),
                 ],
               ),
-              child: const Text(
-                "超",
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
+              child: const MeteorMark(size: 34),
             ),
             const SizedBox(height: 10),
             Expanded(

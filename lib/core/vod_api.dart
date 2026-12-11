@@ -885,6 +885,15 @@ class MobileVod {
       .toLowerCase()
       .replaceAll(RegExp(r"""[\s:：·.,，。、!！?？~～'’"“”()（）\[\]【】\-—_/\\]"""), "");
 
+  /// 榜单条目里挑一个中文名 (Bangumi 查到的 name_cn 会被放到 alt 首位)
+  static String _cnTitleOf(Map<String, dynamic> t) {
+    for (final a in ((t["alt"] as List?) ?? const []).whereType<String>()) {
+      if (RegExp(r"[\u4e00-\u9fa5]").hasMatch(a)) return a.trim();
+    }
+    final native = "${t["title"] ?? ""}";
+    return RegExp(r"[\u4e00-\u9fa5]").hasMatch(native) ? native : "";
+  }
+
   static const _cnNum = {
     "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
     "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
@@ -1037,8 +1046,12 @@ class MobileVod {
 
   /// 年度评分榜: 先取 AniList 该年的评分排行 (真·按年按分),
   /// 再逐个匹配到可播放片源; 数据源不可达时才退回片源本地排序。
+  ///
+  /// 关键: **榜单即排名**。以前匹配不到就整条丢掉再重新编号, 于是名次会塌缩、
+  /// 甚至第 1 名凭空消失 (用户看到的"年度排名有问题")。现在名次一律用榜单原名次,
+  /// 匹配不到的条目照样展示 (只是不能点开, 点一下改为去搜索这个名字)。
   Future<Map<String, dynamic>> byYear(int year) async {
-    final tops = await Bangumi.I.yearTop(year, limit: 18);
+    final tops = await Bangumi.I.yearTop(year, limit: 24);
     if (tops.isNotEmpty) {
       final found = List<Map<String, dynamic>?>.filled(tops.length, null);
       var cursor = 0;
@@ -1065,24 +1078,33 @@ class MobileVod {
               if (hit != null) break;
             }
           }
-          if (hit == null) continue;
-          final j = hit.toJson();
-          j["score"] = t["score"];
-          j["year"] = "${t["year"]}";
-          j["rank"] = 0;
-          found[i] = j;
+          found[i] = hit?.toJson();
         }
       }
 
       await Future.wait([for (var i = 0; i < 4; i++) worker()]);
 
-      final seen = <String>{};
+      final usedIds = <String>{};
       final rows = <Map<String, dynamic>>[];
-      for (final j in found) {
-        if (j == null) continue;
-        if (!seen.add(_normTitle("${j["title"]}"))) continue;
-        j["rank"] = rows.length + 1;
-        rows.add(j);
+      for (var i = 0; i < tops.length; i++) {
+        final t = tops[i];
+        final j = found[i];
+        final id = "${j?["id"] ?? ""}";
+        // 同一部被榜单里两个条目匹配到 (续作/别名), 第二次就不再重复给入口
+        final dup = id.isNotEmpty && !usedIds.add(id);
+        final playable = j != null && id.isNotEmpty && !dup;
+        final zh = _cnTitleOf(t);
+        rows.add({
+          if (playable) ...j,
+          "title": playable
+              ? "${j["title"]}"
+              : (zh.isNotEmpty ? zh : "${t["title"]}"),
+          "cover": playable ? "${j["cover"]}" : "${t["cover"]}",
+          "score": t["score"],
+          "year": "${t["year"]}",
+          "rank": i + 1,
+          "playable": playable ? 1 : 0,
+        });
       }
       if (rows.isNotEmpty) return {"items": rows};
     }

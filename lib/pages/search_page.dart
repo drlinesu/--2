@@ -9,7 +9,10 @@ import "detail_page.dart";
 
 /// 搜索页: 顶部输入框 + 3 列紧凑结果网格 (与首页同一套卡片密度)
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.initialQuery = ""});
+
+  /// 进入即搜的关键词 (年度榜里片源暂未收录的条目会带名字跳进来)
+  final String initialQuery;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -28,7 +31,15 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _ctl.addListener(_onText);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    final init = widget.initialQuery.trim();
+    if (init.isNotEmpty) _ctl.text = init;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (init.isNotEmpty) {
+        _go(init);
+      } else {
+        _focus.requestFocus();
+      }
+    });
   }
 
   void _onText() {

@@ -3,6 +3,8 @@ import "dart:math" as math;
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
+import "../widgets/meteor_quip.dart";
+
 /// 取动画区间 [a,b] 内的局部进度 (单位毫秒)
 double _seg(double ms, double a, double b) =>
     ((ms - a) / (b - a)).clamp(0.0, 1.0);
@@ -133,7 +135,7 @@ class _SplashOverlayState extends State<SplashOverlay>
                                             height: 62,
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color: _red,
+                                              color: Colors.white,
                                               border: Border.all(
                                                   color: _ink, width: 2),
                                               boxShadow: const [
@@ -142,15 +144,8 @@ class _SplashOverlayState extends State<SplashOverlay>
                                                     color: _ink),
                                               ],
                                             ),
-                                            child: const Text(
-                                              "超",
-                                              style: TextStyle(
-                                                fontSize: 30,
-                                                fontWeight: FontWeight.w900,
-                                                color: Colors.white,
-                                                height: 1,
-                                              ),
-                                            ),
+                                            // 图标统一为流星 (与桌面图标同一套视觉)
+                                            child: const MeteorMark(size: 42),
                                           ),
                                         ),
                                       ),
